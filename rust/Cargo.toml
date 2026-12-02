@@ -12,7 +12,7 @@ name = "etruscan"
 crate-type = ["staticlib"]
 
 [dependencies]
-exiftool-rs = { git = "https://github.com/jmoiron/exiftool-rs", rev = "d5a4526373d0e2c685247e7b5f42b18e8b00a9b9" }
+exiftool-rs = { git = "https://github.com/Le-Syl21/exiftool-rs", rev = "1e7c45095a3eca1d54b740716524d295b8b591f5" }
 serde_json = "1"
 
 [profile.release]

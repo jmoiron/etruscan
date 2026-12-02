@@ -126,21 +126,13 @@ func TestWriteRoundTrip(t *testing.T) {
 			src := testFile(t, name)
 			dst := filepath.Join(t.TempDir(), name)
 			edits := []Edit{Set("XMP:Title", "Etruscan Test"), Set("Artist", "Jane")}
-			// exiftool-rs cannot write XMP into TIFF; it must say so.
-			xmp := filepath.Ext(name) != ".tiff"
 			res, err := Write(src, dst, edits, nil)
 			if err != nil {
 				t.Fatal(err)
 			}
 			t.Logf("write result: %+v", res)
-			if !xmp {
-				if len(res.Warnings) == 0 {
-					t.Error("expected a warning for unwritable XMP:Title")
-				}
-				if m, err := Read(dst, nil); err != nil || m.String("Artist") != "Jane" {
-					t.Errorf("Artist not written: %v", err)
-				}
-				return
+			if len(res.Warnings) != 0 {
+				t.Errorf("unexpected write warnings: %v", res.Warnings)
 			}
 			m, err := Read(dst, nil)
 			if err != nil {
@@ -234,13 +226,13 @@ func TestTagValue(t *testing.T) {
 	if kinds["string"] == 0 || kinds["int64"] == 0 || kinds["float64"] == 0 {
 		t.Errorf("expected strings, ints and floats, got %v", kinds)
 	}
-	// rationals come through as their display string, so they are not numbers
+	// FNumber is exposed as a number by exiftool-rs.
 	if tg, ok := m.Get("FNumber"); !ok {
 		t.Error("no FNumber")
-	} else if v, _ := tg.Value().(string); v != "11" {
-		t.Errorf("FNumber Value() = %#v, want string \"11\"", tg.Value())
-	} else if _, ok := tg.Float(); ok {
-		t.Error("Float() succeeded on a rational")
+	} else if v, ok := tg.Value().(float64); !ok || v != 11 {
+		t.Errorf("FNumber Value() = %#v, want float64(11)", tg.Value())
+	} else if f, ok := tg.Float(); !ok || f != 11 {
+		t.Errorf("FNumber Float() = %v,%v, want 11,true", f, ok)
 	}
 }
 

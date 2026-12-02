@@ -117,9 +117,9 @@ res, err := etruscan.Write("in.jpg", "out.jpg", []etruscan.Edit{
 }, nil)
 ```
 
-Anything exiftool-rs declines to write comes back in `res.Warnings`. For
-example it cannot write XMP into TIFF. Writes round-trip for JPEG and PNG in
-the tests; treat other formats as less well exercised.
+Anything exiftool-rs declines to write comes back in `res.Warnings`. The
+current upstream library writes XMP into TIFF. Writes round-trip for JPEG,
+TIFF and PNG in the tests; treat other formats as less well exercised.
 
 ## Performance
 

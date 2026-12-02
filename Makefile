@@ -3,6 +3,9 @@
 # fetches exiftool-rs from GitHub.
 
 LIB     := lib/libetruscan.a
+# rustup installs its cargo shim here even when a non-login shell omits it from
+# PATH. Keep honoring an explicit CARGO override and a cargo already on PATH.
+CARGO   ?= $(shell command -v cargo 2>/dev/null || { test -x "$(HOME)/.cargo/bin/cargo" && printf '%s' "$(HOME)/.cargo/bin/cargo"; })
 # Generated; holds a hash of $(LIB) in a C symbol. cgo does not track the library
 # named in #cgo LDFLAGS, and Go reuses a cached link when the compiled package is
 # unchanged, so a rebuilt library would otherwise be silently ignored. This file
@@ -20,7 +23,7 @@ all: $(STAMP)
 rust: $(STAMP)
 
 $(LIB): $(RUST_SRC) | check-cargo
-	cd rust && cargo build --release --locked
+	cd rust && $(CARGO) build --release --locked
 	mkdir -p lib
 	cmp -s rust/target/release/libetruscan.a $@ || cp rust/target/release/libetruscan.a $@
 
@@ -38,7 +41,7 @@ stamp:
 EXIFTOOL_RS ?= $(abspath ../exiftool-rs)
 rust-local: | check-cargo
 	cp rust/Cargo.lock rust/Cargo.lock.orig
-	cd rust && cargo build --release --config 'patch."https://github.com/jmoiron/exiftool-rs".exiftool-rs.path="$(EXIFTOOL_RS)"'; \
+	cd rust && $(CARGO) build --release --config 'patch."https://github.com/jmoiron/exiftool-rs".exiftool-rs.path="$(EXIFTOOL_RS)"'; \
 		status=$$?; mv Cargo.lock.orig Cargo.lock; exit $$status
 	mkdir -p lib
 	cmp -s rust/target/release/libetruscan.a $(LIB) || cp rust/target/release/libetruscan.a $(LIB)
@@ -52,9 +55,9 @@ fmt:
 	go fmt ./...
 
 clean:
-	cd rust && cargo clean
+	cd rust && $(CARGO) clean
 	rm -rf lib $(STAMP)
 
 .PHONY: check-cargo
 check-cargo:
-	@command -v cargo >/dev/null || { echo "cargo not found: install Rust >= 1.82 (https://rustup.rs)" >&2; exit 1; }
+	@command -v "$(CARGO)" >/dev/null || { echo "cargo not found: install Rust >= 1.82 (https://rustup.rs)" >&2; exit 1; }
